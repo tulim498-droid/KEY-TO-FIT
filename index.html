@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Key To Fit — Student Movement &amp; Streak Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect width="32" height="32" rx="9" fill="url(#ktfGrad)" />
+            <path d="M8 17.5h4l2.3-5.5 3.4 10 2.5-6.5 1.8 2h2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="ktfGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#10b981" />
+                <stop offset="1" stop-color="#0ea5e9" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Key To Fit</h1>
+          <p class="brand-subtitle">Turn sitting time into consistent daily movement</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="storage-pill" title="All data stays locally in your browser">
+          <span class="status-dot" aria-hidden="true"></span>
+          Local Only
+        </span>
+        <button type="button" id="loadSampleBtn" class="btn btn-secondary btn-sm">
+          Load Sample Data
+        </button>
+        <button type="button" id="clearAllBtn" class="btn btn-danger-outline btn-sm">
+          Clear All
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <!-- F6: Smart Alerts Banner -->
+    <section class="alerts-section" aria-label="Smart Activity Alerts" aria-live="polite">
+      <div id="smartAlertsContainer" class="alerts-grid"></div>
+    </section>
+
+    <!-- F5: Goal & Dashboard + Streaks + Weekly Recap -->
+    <section class="dashboard-grid" aria-label="Weekly Dashboard">
+      <!-- Weekly Goal & Progress Card -->
+      <article class="card goal-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Last 7 Days Window</span>
+            <h2>Weekly Movement Goal</h2>
+          </div>
+          <span id="goalStatusBadge" class="pill pill-neutral">0%</span>
+        </div>
+
+        <form id="goalForm" class="goal-form" novalidate>
+          <label for="weeklyGoalInput" class="sr-only">Weekly Active Minutes Goal</label>
+          <div class="goal-input-group">
+            <input
+              type="number"
+              id="weeklyGoalInput"
+              name="weeklyGoal"
+              min="1"
+              max="5000"
+              step="1"
+              inputmode="numeric"
+              aria-describedby="goalError"
+              placeholder="150"
+            />
+            <span class="input-suffix">min / week</span>
+            <button type="submit" class="btn btn-primary">Set Goal</button>
+          </div>
+          <p id="goalError" class="field-error" role="alert"></p>
+        </form>
+
+        <div class="kpi-row">
+          <div class="kpi-box">
+            <span class="kpi-label">Active Minutes</span>
+            <strong id="kpiTotalMinutes" class="kpi-value">0</strong>
+            <span id="kpiGoalSubtext" class="kpi-meta">of 150 min target</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Active Days</span>
+            <strong id="kpiActiveDays" class="kpi-value">0 / 7</strong>
+            <span class="kpi-meta">today + prior 6 days</span>
+          </div>
+        </div>
+
+        <div class="progress-wrapper">
+          <div class="progress-header">
+            <span>Weekly Progress</span>
+            <strong id="progressPercentText">0%</strong>
+          </div>
+          <div
+            class="progress-track"
+            role="progressbar"
+            id="goalProgressBar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-label="Weekly active minutes goal completion"
+          >
+            <div id="goalProgressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Minutes by Activity Chart Card -->
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Last 7 Days Breakdown</span>
+            <h2>Minutes by Activity</h2>
+          </div>
+          <span id="chartTotalLabel" class="pill pill-info">0 min total</span>
+        </div>
+        <div id="activityChartContainer" class="chart-container" aria-live="polite"></div>
+      </article>
+
+      <!-- Streak Counter & Badges Card -->
+      <article class="card streak-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Consistency</span>
+            <h2>Movement Streak &amp; Badges</h2>
+          </div>
+          <span id="bestStreakPill" class="pill pill-accent">Best: 0d</span>
+        </div>
+
+        <div class="streak-hero">
+          <div class="streak-flame" aria-hidden="true">🔥</div>
+          <div class="streak-numbers">
+            <strong id="currentStreakValue">0 Days</strong>
+            <p id="streakSubtext" class="muted">Log a movement session to start your streak.</p>
+          </div>
+        </div>
+
+        <div id="badgesGrid" class="badges-grid" aria-label="Earned Movement Badges"></div>
+      </article>
+
+      <!-- Dedicated Weekly Recap Panel -->
+      <article class="card recap-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">7-Day Summary</span>
+            <h2>Weekly Recap</h2>
+          </div>
+          <span id="recapWindowLabel" class="pill pill-neutral">7-day window</span>
+        </div>
+
+        <dl class="recap-list">
+          <div class="recap-item">
+            <dt>Total Active Time</dt>
+            <dd id="recapTotalMinutes">0 min</dd>
+          </div>
+          <div class="recap-item">
+            <dt>Active Days</dt>
+            <dd id="recapActiveDays">0 of 7 days</dd>
+          </div>
+          <div class="recap-item">
+            <dt>Most Active Category</dt>
+            <dd id="recapTopCategory">—</dd>
+          </div>
+          <div class="recap-item">
+            <dt>Average Energy After</dt>
+            <dd id="recapAvgEnergy">—</dd>
+          </div>
+          <div class="recap-item recap-item-wide">
+            <dt>Goal Standing</dt>
+            <dd id="recapGoalStanding">Set a target and log activity to see progress.</dd>
+          </div>
+        </dl>
+      </article>
+    </section>
+
+    <!-- Extra Tools Row: Workout Timer & Heart Rate Monitor -->
+    <section class="tools-grid" aria-label="Movement Tools">
+      <!-- Workout Timer -->
+      <article class="card timer-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Live Session</span>
+            <h2>Workout Timer</h2>
+          </div>
+          <span id="timerStatePill" class="pill pill-neutral">Ready</span>
+        </div>
+
+        <div class="timer-display-wrap">
+          <div id="timerDisplay" class="timer-display" aria-live="off">00:00</div>
+          <p class="muted timer-hint">Tracks elapsed time accurately even if your screen sleeps or switches tabs.</p>
+        </div>
+
+        <div class="timer-controls">
+          <button type="button" id="timerStartPauseBtn" class="btn btn-primary">Start</button>
+          <button type="button" id="timerResetBtn" class="btn btn-secondary">Reset</button>
+          <button type="button" id="timerSendBtn" class="btn btn-accent" disabled>
+            Send Minutes to Log
+          </button>
+        </div>
+        <p id="timerFeedback" class="inline-feedback" aria-live="polite"></p>
+      </article>
+
+      <!-- Phone Camera PPG & Tap Heart Rate Feature -->
+      <article class="card hr-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Movement Intensity Tool</span>
+            <h2>Heart Rate Check</h2>
+          </div>
+          <div class="segmented-control" role="tablist" aria-label="Heart rate measurement mode">
+            <button
+              type="button"
+              role="tab"
+              id="hrTabCamera"
+              class="seg-btn active"
+              aria-selected="true"
+              aria-controls="hrCameraPanel"
+            >
+              Phone Camera
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="hrTabTap"
+              class="seg-btn"
+              aria-selected="false"
+              aria-controls="hrTapPanel"
+            >
+              Tap Pulse
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera PPG Panel -->
+        <div id="hrCameraPanel" class="hr-panel" role="tabpanel" aria-labelledby="hrTabCamera">
+          <div class="hr-camera-layout">
+            <div class="hr-preview-col">
+              <div class="hr-lens-box" id="hrLensBox">
+                <video id="hrVideo" playsinline muted autoplay class="hr-video"></video>
+                <div class="hr-lens-overlay">
+                  <span id="hrFingerStatus" class="hr-finger-badge">Camera Idle</span>
+                </div>
+              </div>
+              <div class="hr-quality-row">
+                <span>Signal Quality</span>
+                <strong id="hrQualityText">0%</strong>
+              </div>
+              <div class="quality-track">
+                <div id="hrQualityBar" class="quality-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="hr-metrics-col">
+              <div class="hr-bpm-display">
+                <div class="hr-bpm-number-wrap">
+                  <span class="hr-heart-icon" id="hrHeartIcon" aria-hidden="true">♥</span>
+                  <strong id="hrBpmValue" class="hr-bpm-value">--</strong>
+                  <span class="hr-bpm-unit">BPM</span>
+                </div>
+                <span id="hrConfidencePill" class="pill pill-neutral">Waiting</span>
+              </div>
+
+              <canvas id="hrWaveformCanvas" class="hr-waveform" width="320" height="84" aria-label="Live pulse waveform"></canvas>
+
+              <div class="hr-progress-row">
+                <span id="hrInstructionText" class="muted">
+                  Cover the rear camera lens gently with your fingertip. Keep still for 15 seconds.
+                </span>
+                <strong id="hrCountdownText" class="hr-countdown">15s</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hr-actions">
+            <button type="button" id="hrStartStopBtn" class="btn btn-primary">
+              Start Camera Scan
+            </button>
+            <button type="button" id="hrTorchBtn" class="btn btn-secondary" hidden>
+              Flash: Auto
+            </button>
+            <button type="button" id="hrUseBpmBtn" class="btn btn-accent" disabled>
+              Add BPM to Log Note
+            </button>
+          </div>
+          <p id="hrCameraError" class="field-error" role="alert"></p>
+        </div>
+
+        <!-- Tap Pulse Fallback Panel (great for laptops or no-camera permission) -->
+        <div id="hrTapPanel" class="hr-panel" role="tabpanel" aria-labelledby="hrTabTap" hidden>
+          <div class="tap-pulse-layout">
+            <div class="tap-readout">
+              <strong id="tapBpmValue" class="hr-bpm-value">--</strong>
+              <span class="hr-bpm-unit">BPM</span>
+              <p id="tapCountText" class="muted">Tap or press Spacebar in rhythm with your pulse (0 taps).</p>
+            </div>
+            <div class="tap-buttons">
+              <button type="button" id="tapPulseBtn" class="btn btn-primary tap-target-btn">
+                Tap on Each Beat
+              </button>
+              <button type="button" id="tapResetBtn" class="btn btn-secondary">
+                Reset
+              </button>
+              <button type="button" id="tapUseBpmBtn" class="btn btn-accent" disabled>
+                Add BPM to Log Note
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hr-footer">
+          <p class="hr-disclaimer">
+            For personal movement &amp; effort tracking only — not medical advice or diagnosis.
+          </p>
+          <div id="hrRecentChips" class="hr-recent-chips" aria-label="Recent BPM checks"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Main Workspace: Add Activity Form (F1) & Saved History + Filters (F2, F3, F4) -->
+    <section class="workspace-grid" aria-label="Activity Logger and History">
+      <!-- F1: Add an Entry Form -->
+      <article class="card form-card" id="addEntryCard">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Log Movement</span>
+            <h2>Add an Activity</h2>
+          </div>
+          <span class="pill pill-neutral">Required *</span>
+        </div>
+
+        <form id="entryForm" class="entry-form" novalidate>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="entryDate">Date <span aria-hidden="true">*</span></label>
+              <input type="date" id="entryDate" name="date" aria-describedby="entryDateError" />
+              <p id="entryDateError" class="field-error" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label for="entryMinutes">Minutes <span aria-hidden="true">*</span></label>
+              <input
+                type="number"
+                id="entryMinutes"
+                name="minutes"
+                min="1"
+                max="1440"
+                step="1"
+                inputmode="numeric"
+                placeholder="e.g. 25"
+                aria-describedby="entryMinutesError"
+              />
+              <p id="entryMinutesError" class="field-error" role="alert"></p>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="entryActivity">Activity <span aria-hidden="true">*</span></label>
+            <select id="entryActivity" name="activity" aria-describedby="entryActivityError">
+              <option value="">Select an activity...</option>
+              <option value="Walking">Walking</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Sports">Sports</option>
+              <option value="Running">Running</option>
+              <option value="Strength/Home Workout">Strength/Home Workout</option>
+              <option value="Stretching/Mobility">Stretching/Mobility</option>
+              <option value="Dance/Cardio">Dance/Cardio</option>
+              <option value="Other Movement">Other Movement</option>
+            </select>
+            <p id="entryActivityError" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="form-field">
+            <span class="field-label-text" id="energyGroupLabel">
+              Energy After (1 = Low, 5 = Energized) <span aria-hidden="true">*</span>
+            </span>
+            <div class="energy-selector" role="radiogroup" aria-labelledby="energyGroupLabel" aria-describedby="entryEnergyError">
+              <button type="button" class="energy-btn" data-energy="1" aria-checked="false" role="radio">
+                <span>1</span><small>Tired</small>
+              </button>
+              <button type="button" class="energy-btn" data-energy="2" aria-checked="false" role="radio">
+                <span>2</span><small>Mild</small>
+              </button>
+              <button type="button" class="energy-btn" data-energy="3" aria-checked="false" role="radio">
+                <span>3</span><small>Steady</small>
+              </button>
+              <button type="button" class="energy-btn" data-energy="4" aria-checked="false" role="radio">
+                <span>4</span><small>Good</small>
+              </button>
+              <button type="button" class="energy-btn" data-energy="5" aria-checked="false" role="radio">
+                <span>5</span><small>Great</small>
+              </button>
+            </div>
+            <input type="hidden" id="entryEnergy" name="energy" value="" />
+            <p id="entryEnergyError" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="form-field">
+            <label for="entryNote">Note <span class="optional-tag">(optional)</span></label>
+            <textarea
+              id="entryNote"
+              name="note"
+              rows="2"
+              maxlength="240"
+              placeholder="e.g. Brisk campus walk between lectures"
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block">Save Activity</button>
+          </div>
+          <p id="entryFormSuccess" class="inline-feedback success-text" aria-live="polite"></p>
+        </form>
+      </article>
+
+      <!-- F2, F3, F4: Saved History & Filter/Search -->
+      <article class="card history-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Auto-Saved in Browser</span>
+            <h2>Activity History</h2>
+          </div>
+          <span id="historyCountBadge" class="pill pill-neutral">0 entries</span>
+        </div>
+
+        <!-- F4: Filter & Live Search Bar -->
+        <div class="filter-bar" role="search" aria-label="Filter activity history">
+          <div class="filter-search-wrap">
+            <label for="filterSearch" class="sr-only">Search activity names and notes</label>
+            <input
+              type="search"
+              id="filterSearch"
+              placeholder="Search activity or notes..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-controls-row">
+            <div class="filter-field">
+              <label for="filterActivity">Activity</label>
+              <select id="filterActivity">
+                <option value="ALL">All Activities</option>
+                <option value="Walking">Walking</option>
+                <option value="Cycling">Cycling</option>
+                <option value="Sports">Sports</option>
+                <option value="Running">Running</option>
+                <option value="Strength/Home Workout">Strength/Home Workout</option>
+                <option value="Stretching/Mobility">Stretching/Mobility</option>
+                <option value="Dance/Cardio">Dance/Cardio</option>
+                <option value="Other Movement">Other Movement</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filterFromDate">From</label>
+              <input type="date" id="filterFromDate" />
+            </div>
+
+            <div class="filter-field">
+              <label for="filterToDate">To</label>
+              <input type="date" id="filterToDate" />
+            </div>
+
+            <div class="filter-reset-wrap">
+              <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-sm">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- F2 & F3: Newest-First Entries List -->
+        <div id="historyList" class="history-list" aria-live="polite"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Key To Fit</strong> — Local-first daily movement tracker. No accounts, no tracking, no external servers.
+      </p>
+      <p class="muted">
+        All prompts and metrics are for general daily movement awareness only, not medical or health advice.
+      </p>
+    </div>
+  </footer>
+
+  <!-- F3: Edit Entry Modal -->
+  <div id="editModalBackdrop" class="modal-backdrop" hidden>
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editModalTitle"
+    >
+      <div class="modal-header">
+        <h2 id="editModalTitle">Edit Activity Entry</h2>
+        <button type="button" id="closeEditModalBtn" class="icon-btn" aria-label="Close edit modal">
+          ✕
+        </button>
+      </div>
+
+      <form id="editForm" class="entry-form" novalidate>
+        <input type="hidden" id="editEntryId" />
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="editDate">Date <span aria-hidden="true">*</span></label>
+            <input type="date" id="editDate" name="date" aria-describedby="editDateError" />
+            <p id="editDateError" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="form-field">
+            <label for="editMinutes">Minutes <span aria-hidden="true">*</span></label>
+            <input
+              type="number"
+              id="editMinutes"
+              name="minutes"
+              min="1"
+              max="1440"
+              step="1"
+              inputmode="numeric"
+              aria-describedby="editMinutesError"
+            />
+            <p id="editMinutesError" class="field-error" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="editActivity">Activity <span aria-hidden="true">*</span></label>
+          <select id="editActivity" name="activity" aria-describedby="editActivityError">
+            <option value="">Select an activity...</option>
+            <option value="Walking">Walking</option>
+            <option value="Cycling">Cycling</option>
+            <option value="Sports">Sports</option>
+            <option value="Running">Running</option>
+            <option value="Strength/Home Workout">Strength/Home Workout</option>
+            <option value="Stretching/Mobility">Stretching/Mobility</option>
+            <option value="Dance/Cardio">Dance/Cardio</option>
+            <option value="Other Movement">Other Movement</option>
+          </select>
+          <p id="editActivityError" class="field-error" role="alert"></p>
+        </div>
+
+        <div class="form-field">
+          <label for="editEnergy">Energy After (1 to 5) <span aria-hidden="true">*</span></label>
+          <select id="editEnergy" name="energy" aria-describedby="editEnergyError">
+            <option value="">Select energy level...</option>
+            <option value="1">1 — Tired</option>
+            <option value="2">2 — Mild</option>
+            <option value="3">3 — Steady</option>
+            <option value="4">4 — Good</option>
+            <option value="5">5 — Great</option>
+          </select>
+          <p id="editEnergyError" class="field-error" role="alert"></p>
+        </div>
+
+        <div class="form-field">
+          <label for="editNote">Note <span class="optional-tag">(optional)</span></label>
+          <textarea id="editNote" name="note" rows="2" maxlength="240"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Clear All Data -->
+  <div id="confirmModalBackdrop" class="modal-backdrop" hidden>
+    <div
+      class="modal-dialog modal-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirmModalTitle"
+    >
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Clear All Local Data?</h2>
+        <button type="button" id="closeConfirmModalBtn" class="icon-btn" aria-label="Close confirmation">
+          ✕
+        </button>
+      </div>
+      <p class="modal-body-text">
+        This will permanently remove all saved activity logs, custom goal, and heart rate checks from this browser's local storage.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary">Keep Data</button>
+        <button type="button" id="confirmClearBtn" class="btn btn-danger">Clear Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (classic defer so app works cleanly offline via file:// and HTTP) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/analytics.js"></script>
+  <script defer src="js/chart.js"></script>
+  <script defer src="js/heartrate.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
